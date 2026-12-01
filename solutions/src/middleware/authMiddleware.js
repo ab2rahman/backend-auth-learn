@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import AuthenticationError from '../exceptions/AuthenticationError.js';
 import AuthorizationError from '../exceptions/AuthorizationError.js';
 
+// Validates a Bearer access token and exposes its claims to later middleware.
 const authenticate = (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
@@ -9,9 +10,11 @@ const authenticate = (req, res, next) => {
       throw new AuthenticationError('Token tidak ditemukan');
     }
 
+    // jwt.verify checks both token integrity and its signature.
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_KEY);
 
+    // Keep only claims needed by protected routes.
     req.auth = {
       credentials: {
         id: decoded.id,
@@ -35,6 +38,7 @@ const authenticate = (req, res, next) => {
   }
 };
 
+// Restricts an already-authenticated request to one or more allowed roles.
 const authorize = (...allowedRoles) => (req, res, next) => {
   try {
     const { role } = req.auth.credentials;

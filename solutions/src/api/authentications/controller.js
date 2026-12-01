@@ -14,8 +14,10 @@ class AuthenticationsController {
   async postAuthenticationHandler(req, res) {
     try {
       const { username, password } = req.body;
+      // Password verification returns identity and role without exposing the password hash.
       const user = await this._usersService.verifyUserCredential(username, password);
 
+      // Access token authorizes requests; refresh token is persisted for revocation.
       const accessToken = this._tokenManager.generateAccessToken({ id: user.id, role: user.role });
       const refreshToken = this._tokenManager.generateRefreshToken({ id: user.id, role: user.role });
 
@@ -52,9 +54,10 @@ class AuthenticationsController {
     try {
       const { refreshToken } = req.body;
       await this._authenticationsService.verifyRefreshToken(refreshToken);
-      const { id } = this._tokenManager.verifyRefreshToken(refreshToken);
+      // Preserve the role claim so renewed tokens can pass role-based authorization.
+      const { id, role } = this._tokenManager.verifyRefreshToken(refreshToken);
 
-      const accessToken = this._tokenManager.generateAccessToken({ id });
+      const accessToken = this._tokenManager.generateAccessToken({ id, role });
       return res.json({
         status: 'success',
         message: 'Access Token berhasil diperbarui',
